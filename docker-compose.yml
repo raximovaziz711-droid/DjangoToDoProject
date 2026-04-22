@@ -1,0 +1,9 @@
+version: "3.8"
+
+services:
+  todo_1:
+    build: .
+    image: todo_image:alpine
+    container_name: todo_con
+    restart: always
+    command: "python3 main.py"
