@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Yangi Todo Qo'shish</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0f;
+      --surface: #16161a;
+      --card: #1e1e24;
+      --border: #2a2a35;
+      --accent: #c8f04a;
+      --accent2: #f04a7a;
+      --text: #e8e8f0;
+      --muted: #6b6b80;
+      --error: #f04a7a;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      background-image:
+        radial-gradient(ellipse 50% 50% at 20% 20%, rgba(200,240,74,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 50% at 80% 80%, rgba(240,74,122,0.07) 0%, transparent 60%);
+      position: relative;
+    }
+
+    /* Deco grid lines */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(200,240,74,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200,240,74,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      width: 100%;
+      max-width: 520px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Corner decoration */
+    .corner-deco {
+      position: absolute;
+      width: 60px; height: 60px;
+      pointer-events: none;
+    }
+
+    .corner-deco.tl { top: -10px; left: -10px; border-top: 2px solid var(--accent); border-left: 2px solid var(--accent); }
+    .corner-deco.br { bottom: -10px; right: -10px; border-bottom: 2px solid var(--accent); border-right: 2px solid var(--accent); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 44px 40px 40px;
+      position: relative;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-decoration: none;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 36px;
+      transition: color 0.15s;
+    }
+
+    .back-link:hover { color: var(--accent); }
+    .back-link svg { width: 14px; height: 14px; }
+
+    .card-header {
+      margin-bottom: 36px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-header h1 {
+      font-size: 2.6rem;
+      font-weight: 800;
+      letter-spacing: -2px;
+      line-height: 1;
+    }
+
+    .card-header h1 span { color: var(--accent); }
+
+    .card-header p {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 10px;
+      letter-spacing: 1px;
+    }
+
+    .step-indicator {
+      display: flex;
+      gap: 6px;
+      margin-top: 20px;
+    }
+
+    .step {
+      width: 28px; height: 3px;
+      background: var(--border);
+      transition: background 0.3s;
+    }
+
+    .step.active { background: var(--accent); }
+
+    .form-group {
+      margin-bottom: 24px;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .form-group:nth-child(1) { animation-delay: 0.05s; }
+    .form-group:nth-child(2) { animation-delay: 0.1s; }
+    .form-group:nth-child(3) { animation-delay: 0.15s; }
+
+    .form-group label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 10px;
+    }
+
+    .label-required {
+      color: var(--accent2);
+      font-size: 0.6rem;
+    }
+
+    .input-wrap { position: relative; }
+
+    .input-wrap input,
+    .input-wrap textarea,
+    .input-wrap select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      padding: 14px 16px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .input-wrap input:focus,
+    .input-wrap textarea:focus,
+    .input-wrap select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(200,240,74,0.08);
+    }
+
+    .input-wrap input.error,
+    .input-wrap textarea.error {
+      border-color: var(--error);
+      box-shadow: 0 0 0 3px rgba(240,74,122,0.1);
+    }
+
+    .input-wrap textarea {
+      resize: vertical;
+      min-height: 110px;
+      line-height: 1.6;
+    }
+
+    /* Custom select arrow */
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: '';
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 0; height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 5px solid var(--muted);
+      pointer-events: none;
+    }
+
+    .select-wrap select { padding-right: 40px; cursor: pointer; }
+
+    /* Status preview pills */
+    .status-pills {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .pill {
+      flex: 1;
+      padding: 10px 8px;
+      text-align: center;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.62rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--muted);
+    }
+
+    .pill:hover { border-color: rgba(200,240,74,0.3); }
+
+    .pill.selected-pending  { border-color: #f0a84a; color: #f0a84a; background: rgba(240,168,74,0.1); }
+    .pill.selected-in-progress { border-color: #4ab8f0; color: #4ab8f0; background: rgba(74,184,240,0.1); }
+    .pill.selected-done     { border-color: var(--accent2); color: var(--accent2); background: rgba(240,74,122,0.1); }
+
+    .char-count {
+      position: absolute;
+      bottom: 10px;
+      right: 12px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.6rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .error-msg {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--error);
+      letter-spacing: 0.5px;
+      margin-top: 6px;
+      display: none;
+    }
+
+    .error-msg.show { display: block; }
+
+    .form-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 32px;
+      padding-top: 28px;
+      border-top: 1px solid var(--border);
+      animation: fadeUp 0.4s 0.2s ease both;
+    }
+
+    .btn-submit {
+      flex: 1;
+      padding: 15px;
+      background: var(--accent);
+      color: #0d0d0f;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 0.5px;
+      border: none;
+      cursor: pointer;
+      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+      transition: background 0.2s, transform 0.15s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-submit::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0);
+      transition: background 0.15s;
+    }
+
+    .btn-submit:hover { background: #d8ff50; transform: translateY(-2px); }
+    .btn-submit:active { transform: translateY(0); }
+
+    .btn-submit svg { width: 16px; height: 16px; }
+
+    .btn-reset {
+      padding: 15px 22px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: 'Syne', sans-serif;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-reset:hover { border-color: var(--accent2); color: var(--accent2); }
+
+    /* Success flash */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: var(--card);
+      border: 1px solid var(--accent);
+      border-left: 4px solid var(--accent);
+      padding: 16px 22px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+      transform: translateX(120%);
+      transition: transform 0.35s cubic-bezier(.22,1,.36,1);
+      z-index: 999;
+      max-width: 320px;
+    }
+
+    .toast.show { transform: translateX(0); }
+    .toast svg { flex-shrink: 0; width: 18px; height: 18px; }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+  <div class="corner-deco tl"></div>
+  <div class="corner-deco br"></div>
+
+  <div class="card">
+    <a href="{% url 'todo-list' %}" class="back-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="19" y1="12" x2="5" y2="12"/>
+        <polyline points="12 19 5 12 12 5"/>
+      </svg>
+      Orqaga
+    </a>
+
+    <div class="card-header">
+      <h1>YANGI TODO<span>.</span></h1>
+      <p>// YANGI VAZIFANI QO'SHING</p>
+      <div class="step-indicator">
+        <div class="step active" id="step1"></div>
+        <div class="step" id="step2"></div>
+        <div class="step" id="step3"></div>
+      </div>
+    </div>
+
+    <!-- Title -->
+    <div class="form-group">
+      <label>
+        Title
+        <span class="label-required">* majburiy</span>
+      </label>
+      <div class="input-wrap">
+        <input
+          type="text"
+          id="title"
+          placeholder="Masalan: Loyiha hujjatini tayyorlash..."
+          maxlength="80"
+          autocomplete="off"
+          oninput="onTitleInput()"
+          onfocus="onFocus(1)"
+        />
+        <span class="char-count" id="titleCount">0/80</span>
+      </div>
+      <div class="error-msg" id="titleError">⚠ Iltimos, title kiriting.</div>
+    </div>
+
+    <!-- Description -->
+    <div class="form-group">
+      <label>
+        Description
+        <span style="color: var(--muted); font-size: 0.6rem;">ixtiyoriy</span>
+      </label>
+      <div class="input-wrap">
+        <textarea
+          id="description"
+          placeholder="Bu vazifa haqida qisqacha ma'lumot..."
+          maxlength="300"
+          oninput="onDescInput()"
+          onfocus="onFocus(2)"
+        ></textarea>
+        <span class="char-count" id="descCount">0/300</span>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="form-group">
+      <label>Status <span class="label-required">* majburiy</span></label>
+      <div class="status-pills">
+        <div class="pill" data-value="pending" onclick="selectStatus('pending')">Kutilmoqda</div>
+        <div class="pill" data-value="in-progress" onclick="selectStatus('in-progress')">Jarayonda</div>
+        <div class="pill" data-value="done" onclick="selectStatus('done')">Bajarildi</div>
+      </div>
+      <input type="hidden" id="status" value=""/>
+      <div class="error-msg" id="statusError">⚠ Iltimos, status tanlang.</div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn-reset" onclick="resetForm()">Tozalash</button>
+      <button class="btn-submit" onclick="submitForm()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        SAQLASH
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+    <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+    <polyline points="22 4 12 14.01 9 11.01"/>
+  </svg>
+  Todo muvaffaqiyatli qo'shildi!
+</div>
+
+<script>
+  function onTitleInput() {
+    const v = document.getElementById('title').value;
+    document.getElementById('titleCount').textContent = v.length + '/80';
+    document.getElementById('step2').classList.toggle('active', v.length > 0);
+    if (v.trim()) {
+      document.getElementById('title').classList.remove('error');
+      document.getElementById('titleError').classList.remove('show');
+    }
+  }
+
+  function onDescInput() {
+    const v = document.getElementById('description').value;
+    document.getElementById('descCount').textContent = v.length + '/300';
+  }
+
+  function onFocus(step) {
+    for (let i = 1; i <= 3; i++) {
+      document.getElementById('step' + i).classList.toggle('active', i <= step);
+    }
+  }
+
+  function selectStatus(val) {
+    document.getElementById('status').value = val;
+    document.querySelectorAll('.pill').forEach(p => {
+      p.className = 'pill';
+      if (p.dataset.value === val) p.classList.add('selected-' + val);
+    });
+    document.getElementById('statusError').classList.remove('show');
+    document.getElementById('step3').classList.add('active');
+  }
+
+  function resetForm() {
+    document.getElementById('title').value = '';
+    document.getElementById('description').value = '';
+    document.getElementById('status').value = '';
+    document.getElementById('titleCount').textContent = '0/80';
+    document.getElementById('descCount').textContent = '0/300';
+    document.querySelectorAll('.pill').forEach(p => p.className = 'pill');
+    document.querySelectorAll('.error-msg').forEach(e => e.classList.remove('show'));
+    document.querySelectorAll('.input-wrap input, .input-wrap textarea').forEach(el => el.classList.remove('error'));
+    ['step2','step3'].forEach(id => document.getElementById(id).classList.remove('active'));
+  }
+
+  function validate() {
+    let ok = true;
+    const title = document.getElementById('title').value.trim();
+    const status = document.getElementById('status').value;
+
+    if (!title) {
+      document.getElementById('title').classList.add('error');
+      document.getElementById('titleError').classList.add('show');
+      ok = false;
+    }
+
+    if (!status) {
+      document.getElementById('statusError').classList.add('show');
+      ok = false;
+    }
+
+    return ok;
+  }
+
+  function submitForm() {
+    if (!validate()) return;
+
+    const todos = JSON.parse(localStorage.getItem('todos') || '[]');
+    const newTodo = {
+      id: Date.now(),
+      title: document.getElementById('title').value.trim(),
+      description: document.getElementById('description').value.trim(),
+      status: document.getElementById('status').value,
+    };
+
+    todos.push(newTodo);
+    localStorage.setItem('todos', JSON.stringify(todos));
+
+    // Toast ko'rsatish
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => {
+        window.location.href = '/todo-list';
+      }, 300);
+    }, 1800);
+  }
+</script>
+</body>
+</html>
